@@ -8,13 +8,17 @@ import { queryKeys } from './query-keys'
 /**
  * Recording a visit, sink-inventory's way: a sale with the customer on it (POS RecieptPage →
  * POST sale/{business_id}/). The backend counts the visit and spend toward the customer's loyalty
- * from the sale; there is no separate "visit" call. A ready reward rides on the same sale as
- * `loyalty_reward_id`: the backend zeroes that item, marks the reward REDEEMED and records it.
+ * from the sale; there is no separate "visit" call. Visits can be itemized or amount-only. A ready
+ * reward rides on an itemized sale as `loyalty_reward_id`: the backend zeroes that item and redeems it.
  */
 
 export type SaleMethod = 'CASH' | 'POS' | 'CARD'
 export type SaleLine = { id: string; type: 'PRODUCT' | 'SERVICE'; quantity: number; unitPrice: number }
-export type VisitSaleInput = { customerId: string; lines: SaleLine[]; method: SaleMethod; rewardId?: string }
+type VisitSaleBase = { customerId: string; method: SaleMethod; rewardId?: string }
+export type VisitSaleInput = VisitSaleBase & (
+  | { lines: SaleLine[]; amount?: never }
+  | { lines?: never; amount: number }
+)
 
 const today = () => {
   const d = new Date()
@@ -34,7 +38,8 @@ const recordVisitSale = (input: VisitSaleInput) => {
       description: 'Loyalty visit',
       customer: input.customerId,
       ...(attendant ? { attendant } : {}),
-      products: input.lines.map(line => ({ id: line.id, type: line.type, quantity: String(line.quantity), unit_price: line.unitPrice.toFixed(2) })),
+      products: input.lines?.map(line => ({ id: line.id, type: line.type, quantity: String(line.quantity), unit_price: line.unitPrice.toFixed(2) })) ?? [],
+      ...('amount' in input ? { amount: input.amount } : {}),
       ...(input.rewardId ? { loyalty_reward_id: input.rewardId } : {}),
     },
   })
