@@ -37,8 +37,8 @@ export function useIndividualFlow(kyc: Kyc) {
     canAccessTier,
     selectTier: (tier: number) => setChosenTier(tier as IndividualTier),
     /** Submits a tier and, once the API accepts it, moves the rail on. */
-    submit: async (tier: IndividualTier, addressMode: 'autocomplete' | 'manual' = 'autocomplete') => {
-      if (!(await kyc.submitTier(tier, addressMode))) return
+    submit: async (tier: IndividualTier) => {
+      if (!(await kyc.submitTier(tier))) return
       setJustSubmitted(prev => (prev.includes(tier) ? prev : [...prev, tier]))
       if (tier < 3) setChosenTier((tier + 1) as IndividualTier)
     },

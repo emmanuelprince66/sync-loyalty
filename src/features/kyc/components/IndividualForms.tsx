@@ -68,13 +68,13 @@ export function Tier2Form({ kyc, onSubmit }: FormProps) {
 }
 
 /** Tier 3 is the residential address. No document upload: upgrade_account takes one address string. */
-export function Tier3Form({ kyc, onSubmit }: { kyc: Kyc; onSubmit: (mode: 'autocomplete' | 'manual') => void }) {
+export function Tier3Form({ kyc, onSubmit }: { kyc: Kyc; onSubmit: () => void }) {
   const { individualForm: form, verification, isPending } = kyc
   const address = useAddressField(kyc)
   const errors = form.formState.errors
   const autocomplete = address.mode === 'autocomplete'
 
-  return <form noValidate className="w-full flex flex-col gap-6" onSubmit={event => { event.preventDefault(); onSubmit(address.mode) }}>
+  return <form noValidate className="w-full flex flex-col gap-6" onSubmit={event => { event.preventDefault(); onSubmit() }}>
     <CapturedSummary items={[
       { label: 'NIN', value: verification.hasNin ? 'Verified' : '—' },
       { label: 'BVN', value: verification.hasBvn ? 'Verified' : '—' },
@@ -85,7 +85,7 @@ export function Tier3Form({ kyc, onSubmit }: { kyc: Kyc; onSubmit: (mode: 'autoc
       <SectionHeading
         title="Street address"
         description={autocomplete
-          ? 'Start typing and pick your address from the list — the suggestion is what confirms the city and state we send.'
+          ? 'Search for your address and pick it from the list. If it isn’t listed, type it and choose your state and city below.'
           : 'Enter your residential address, then pick your state.'}
       />
 
@@ -123,15 +123,9 @@ export function Tier3Form({ kyc, onSubmit }: { kyc: Kyc; onSubmit: (mode: 'autoc
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        {autocomplete
-          ? <>
-            <KitField label="City" readOnly placeholder="Filled in when you pick an address" {...form.register('city')}/>
-            <KitField label="State" readOnly placeholder="Filled in when you pick an address" error={errors.state?.message} {...form.register('state')}/>
-          </>
-          : <>
-            <KitField label="City" placeholder="Enter your city" autoComplete="address-level2" {...form.register('city')}/>
-            <KitSelect label="State" placeholder="Select state" options={NIGERIAN_STATES.map(state => ({ value: state, label: state }))} error={errors.state?.message} {...form.register('state')}/>
-          </>}
+        {/* Always editable: a picked suggestion fills them, and an unlisted address is typed and its state chosen here. */}
+        <KitField label="City" placeholder="City or area, e.g. Ikeja" autoComplete="address-level2" error={errors.city?.message} {...form.register('city')}/>
+        <KitSelect label="State" placeholder="Select state" options={NIGERIAN_STATES.map(state => ({ value: state, label: state }))} error={errors.state?.message} {...form.register('state')}/>
       </div>
     </div>
 

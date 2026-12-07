@@ -1,3 +1,4 @@
+import { fullKycAddress } from '../address'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -135,7 +136,7 @@ export const useKyc = () => {
   }, [clearDirectorError])
 
   // ─── Individual validation ───────────────────────────────────────────────
-  const validateTier = (tier: KycTierNumber, values: IndividualFormValues, addressMode: 'autocomplete' | 'manual') => {
+  const validateTier = (tier: KycTierNumber, values: IndividualFormValues) => {
     const setError = (field: keyof IndividualFormValues, message: string) => individualForm.setError(field, { type: 'manual', message })
     let ok = true
 
@@ -158,7 +159,8 @@ export const useKyc = () => {
 
     if (tier >= 3) {
       if (!values.address?.trim()) { setError('address', 'Select your address'); ok = false }
-      if (!values.state?.trim()) { setError('state', addressMode === 'autocomplete' ? 'Pick your address from the list' : 'Select your state'); ok = false }
+      if (!values.state?.trim()) { setError('state', 'Select your state'); ok = false }
+      if (!values.city?.trim()) { setError('city', 'Enter your city or area'); ok = false }
     }
     return ok
   }
@@ -180,10 +182,10 @@ export const useKyc = () => {
    * Tier 1 opens the account (create_bank_account, the only call that takes
    * name and date of birth); Tiers 2 and 3 go to upgrade_account.
    */
-  const submitTier = async (tier: KycTierNumber, addressMode: 'autocomplete' | 'manual' = 'autocomplete'): Promise<boolean> => {
+  const submitTier = async (tier: KycTierNumber): Promise<boolean> => {
     const values = individualForm.getValues()
     individualForm.clearErrors()
-    if (!validateTier(tier, values, addressMode)) {
+    if (!validateTier(tier, values)) {
       toast.error('Check the highlighted fields and try again')
       return false
     }
@@ -208,7 +210,8 @@ export const useKyc = () => {
 
     const body = buildIndividualUpgradeBody({
       ...(tier === 2 ? { [tier2Identity]: values[tier2Identity] } : {}),
-      ...(tier === 3 ? { address: values.address } : {}),
+      // upgrade_account takes one string: the street alone ("14 Allen Avenue") can't be verified.
+      ...(tier === 3 ? { address: fullKycAddress(values.address, values.city, values.state) } : {}),
     })
     try {
       await upgradeIndividual.mutateAsync({ bankId: bankId ?? '', body })

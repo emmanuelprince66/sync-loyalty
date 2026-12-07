@@ -53,7 +53,7 @@ export function IndividualFlow({ kyc, onUpgradeToCorporate }: { kyc: Kyc; onUpgr
                 ? <Tier1Form kyc={kyc} onSubmit={() => flow.submit(1)}/>
                 : currentTier === 2
                   ? <Tier2Form kyc={kyc} onSubmit={() => flow.submit(2)}/>
-                  : <Tier3Form kyc={kyc} onSubmit={mode => flow.submit(3, mode)}/>}
+                  : <Tier3Form kyc={kyc} onSubmit={() => flow.submit(3)}/>}
       </TierPanel>
     </div>
   </div>
